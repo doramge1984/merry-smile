@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>메리 스마일 · 큰 화면</title>
+<link rel="stylesheet" href="style.css">
+<script src="qrcode.js"></script>
+<style>
+  body { cursor: default; }
+  body.qr-on #wall { left: calc(clamp(110px, 9.5vw, 220px) + 7vw); }
+  .frame { position: fixed; inset: 16px; border: 1px solid var(--gold-line); border-radius: 22px; pointer-events: none; z-index: 2; }
+  .frame::before { content: ''; position: absolute; inset: 6px; border: 1px solid rgba(217, 178, 111, .16); border-radius: 17px; }
+  .moon { position: fixed; right: 7vw; top: -9vw; width: 26vw; height: 26vw; border-radius: 50%; background: radial-gradient(circle, rgba(240, 212, 154, .16), transparent 65%); pointer-events: none; }
+  header { position: fixed; top: 3.2vh; left: 0; right: 0; z-index: 3; pointer-events: none; }
+  header .brand .ko { font-size: clamp(30px, 4.4vw, 84px); }
+  header .brand .en { font-size: clamp(18px, 2vw, 40px); }
+  header .brand .rule { font-size: clamp(12px, 1vw, 20px); }
+
+  #wall { position: fixed; left: 4vw; right: 4vw; transition: left .6s; top: 22vh; bottom: 6vh; z-index: 1; }
+  .card { position: absolute; transition: left .9s cubic-bezier(.3, .8, .3, 1), top .9s cubic-bezier(.3, .8, .3, 1), width .9s, height .9s; display: flex; flex-direction: column; align-items: center; }
+  .card .hang > * { flex: none; }
+  .card .hang { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; animation: sway 6s ease-in-out infinite alternate; }
+  .card .pic { width: 100%; aspect-ratio: 1; border-radius: 50%; position: relative; background: radial-gradient(circle, rgba(255, 255, 255, .085) 0%, rgba(255, 255, 255, .02) 60%, transparent 71%); }
+  .card .pic::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: 1px solid rgba(217, 178, 111, .28); }
+  .card .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .3)); }
+  .card .nm { font-family: 'Gowun Batang', serif; font-weight: 700; margin-top: 2%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110%; text-align: center; }
+  .card .mood { display: inline-flex; align-items: center; gap: .3em; padding: .18em .7em; border-radius: 99px; color: #2A1D0C; font-weight: 700; margin-top: .3em; white-space: nowrap; }
+  .card.fresh .pic { box-shadow: 0 0 0 2px var(--gold2), 0 0 40px rgba(240, 212, 154, .55); animation: glow 2.4s ease-out 3; }
+  .card.enter { animation: pop .9s cubic-bezier(.2, .9, .3, 1.3); }
+  body.del .card { cursor: pointer; }
+  body.del .card .pic::after { content: '✕'; position: absolute; top: 2%; right: 2%; width: 28%; aspect-ratio: 1; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  @keyframes sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+  @keyframes pop { from { transform: scale(.2); opacity: 0; } }
+  @keyframes glow { 50% { box-shadow: 0 0 0 3px var(--gold2), 0 0 70px rgba(240, 212, 154, .8); } }
+
+  .empty { position: fixed; inset: 0; display: grid; place-items: center; z-index: 1; text-align: center; pointer-events: none; }
+  .empty .t { font-family: 'Gowun Batang', serif; font-size: clamp(22px, 2.6vw, 52px); color: rgba(245, 237, 224, .78); }
+  .empty .e { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-size: clamp(16px, 1.6vw, 32px); margin-top: .4em; }
+
+  .stats { position: fixed; right: 3.4vw; top: 4.2vh; z-index: 3; text-align: right; }
+  .stats .cnt { font-family: 'Gowun Batang', serif; font-size: clamp(16px, 1.5vw, 30px); }
+  .stats .cnt b { color: var(--gold2); font-size: 1.5em; }
+  .stats .cap { font-size: clamp(11px, .8vw, 16px); color: var(--muted); margin: .6em 0 .4em; letter-spacing: .04em; }
+  .stats .top3 { display: flex; flex-direction: column; gap: .35em; align-items: flex-end; }
+  .stats .m { display: inline-flex; gap: .4em; align-items: center; padding: .25em .8em; border-radius: 99px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .1); font-size: clamp(12px, .95vw, 20px); font-weight: 600; }
+  .stats .m b { color: var(--gold2); }
+
+  .qr { position: fixed; left: 3.4vw; bottom: 5vh; z-index: 4; background: var(--cream); color: #1E2440; border-radius: 18px; padding: .9vw .9vw .7vw; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); border: 3px solid var(--gold); cursor: grab; user-select: none; touch-action: none; }
+  .qr img { width: clamp(110px, 9.5vw, 220px); display: block; image-rendering: pixelated; }
+  .qr .t { font-weight: 800; font-size: clamp(12px, .9vw, 18px); margin-top: .5em; }
+  .qr .e { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: clamp(11px, .8vw, 16px); color: #6B5A3A; }
+  .qr.hide { display: none; }
+  .credit-s { position: fixed; bottom: 2.4vh; left: 0; right: 0; text-align: center; z-index: 3; }
+  .mode { position: fixed; bottom: 2.4vh; right: 3.4vw; z-index: 3; font-size: 11px; color: rgba(245, 237, 224, .4); }
+
+  .gear { position: fixed; right: 2.4vw; bottom: 5.4vh; z-index: 5; width: 44px; height: 44px; border-radius: 50%; color: rgba(245, 237, 224, .35); font-size: 20px; }
+  .gear:hover { color: var(--gold); background: rgba(255, 255, 255, .06); }
+  .modal { position: fixed; inset: 0; background: rgba(5, 9, 20, .6); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 20; }
+  .modal.on { display: grid; }
+  .panel { background: #141C33; border: 1px solid var(--gold-line); border-radius: 22px; padding: 26px; width: min(92vw, 420px); }
+  .panel h3 { margin: 0 0 4px; font-family: 'Gowun Batang', serif; font-size: 22px; }
+  .panel p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .panel input { width: 100%; font: inherit; font-size: 22px; letter-spacing: .4em; text-align: center; padding: 12px; border-radius: 12px; border: 1px solid var(--gold-line); background: rgba(255, 255, 255, .06); color: var(--cream); outline: none; }
+  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .menu button { padding: 14px 10px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-weight: 600; font-size: 14px; text-align: center; line-height: 1.3; }
+  .menu button small { display: block; font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-weight: 500; }
+  .menu button.warn { background: rgba(192, 57, 75, .28); }
+  .menu button.wide { grid-column: span 2; }
+  .row-end { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+  /* 새 그림 도착 — 가운데 크게 */
+  .spot { position: fixed; inset: 0; z-index: 10; display: none; place-items: center; background: radial-gradient(circle, rgba(11, 20, 38, .78), rgba(8, 14, 28, .96)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .spot.on { display: grid; animation: fade .5s; }
+  .spot .box { text-align: center; animation: pop .8s cubic-bezier(.2, .9, .3, 1.3); }
+  .spot .cap { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-size: clamp(18px, 1.8vw, 36px); }
+  .spot .pic { width: min(46vh, 40vw); aspect-ratio: 1; margin: 1vh auto; border-radius: 50%; background: radial-gradient(circle, rgba(240, 212, 154, .18), transparent 68%); position: relative; }
+  .spot .pic svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .4)); }
+  .spot .nm { font-family: 'Gowun Batang', serif; font-weight: 700; font-size: clamp(30px, 3.4vw, 68px); }
+  .spot .mood { display: inline-flex; gap: .4em; padding: .3em 1em; border-radius: 99px; color: #2A1D0C; font-weight: 700; font-size: clamp(16px, 1.5vw, 30px); margin-top: .5em; }
+  @keyframes fade { from { opacity: 0; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="moon"></div>
+<div class="frame"></div>
+<header><div class="brand"><div class="rule">✦</div><div class="ko">메리 스마일</div><span class="en">Merry Smile</span></div></header>
+
+<div class="stats" id="stats"></div>
+<div id="wall"></div>
+<div class="empty" id="empty"><div><div class="t">QR을 찍고 첫 번째 그림을 걸어 주세요</div><div class="e">Scan the QR code and hang the first one</div></div></div>
+
+<div class="qr" id="qr"><img id="qrImg" alt="QR"><div class="t">QR 찍고 함께 꾸며요</div><div class="e">Scan to join</div></div>
+<div class="credit-s credit">© FlowDX · ai@flowdx.kr</div>
+<div class="mode" id="mode"></div>
+<button class="gear" id="gear" title="진행자 메뉴">⚙</button>
+
+<div class="spot" id="spot"><div class="box"><div class="cap">새 그림이 도착했어요 · New arrival</div><div class="pic" id="spotPic"></div><div class="nm" id="spotName"></div><div id="spotMood"></div></div></div>
+
+<div class="modal" id="lock"><div class="panel">
+  <h3>진행자 메뉴</h3><p>비밀번호를 입력해 주세요 · Host password</p>
+  <input id="pw" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+  <div class="row-end"><button class="btn-ghost" data-close>닫기</button><button class="btn-ghost" id="pwOk">열기</button></div>
+</div></div>
+<div class="modal" id="host"><div class="panel">
+  <h3>진행자 메뉴</h3><p id="hostInfo"></p>
+  <div class="menu">
+    <button id="mFull">전체 화면<small>Fullscreen</small></button>
+    <button id="mQr">QR 숨기기<small>Toggle QR</small></button>
+    <button id="mOpen">받기 멈추기<small>Pause entries</small></button>
+    <button id="mDel">하나씩 지우기<small>Remove one</small></button>
+    <button id="mSound">효과음 켜기<small>Sound</small></button>
+    <button id="mJoin">참여 페이지 열기<small>Open join page</small></button>
+    <button class="warn wide" id="mClear">모두 지우기<small>Clear all</small></button>
+  </div>
+  <div class="row-end"><button class="btn-ghost" data-close>닫기</button></div>
+</div></div>
+<div class="modal" id="ask"><div class="panel"><h3 id="askT"></h3><p id="askP"></p>
+  <div class="row-end"><button class="btn-ghost" data-close>취소</button><button class="btn-ghost" id="askOk" style="border-color:var(--red)">지울게요</button></div></div></div>
+
+<script type="module">
+import { ROOM, LOCAL, PASSWORD, MOODS, moodOf, fullSVG, store } from './core.js';
+import { snow } from './snow.js';
+snow(document.getElementById('snow'), { count: 110, speed: .8 });
+const $ = (s) => document.querySelector(s);
+
+/* ---------- QR ---------- */
+const joinURL = new URL('index.html', location.href); if (ROOM !== 'main') joinURL.searchParams.set('room', ROOM); if (LOCAL) joinURL.searchParams.set('local', '1');
+{ const q = qrcode(0, 'M'); q.addData(joinURL.href); q.make(); $('#qrImg').src = q.createDataURL(8, 2); }
+$('#mode').textContent = (LOCAL ? '연습 모드 · 이 브라우저 안에서만 연결돼요 · ' : '') + (ROOM !== 'main' ? '방: ' + ROOM : '');
+// QR 카드는 끌어서 옮길 수 있어요 (위치 기억)
+(() => { const el = $('#qr'), key = 'merry-qr-pos-' + ROOM; const p = JSON.parse(localStorage.getItem(key) || 'null');
+  if (p) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.bottom = 'auto'; }
+  let d = null; el.onpointerdown = (e) => { el.setPointerCapture(e.pointerId); const r = el.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; };
+  el.onpointermove = (e) => { if (!d) return; el.style.left = Math.max(0, Math.min(innerWidth - el.offsetWidth, e.clientX - d.dx)) + 'px'; el.style.top = Math.max(0, Math.min(innerHeight - el.offsetHeight, e.clientY - d.dy)) + 'px'; el.style.bottom = 'auto'; };
+  el.onpointerup = () => { if (d) localStorage.setItem(key, JSON.stringify({ x: el.offsetLeft, y: el.offsetTop })); d = null; }; })();
+
+/* ---------- 효과음 (파일 없이 합성) ---------- */
+let AC = null, soundOn = localStorage.getItem('merry-sound') === '1';
+function chime() {
+  if (!soundOn) return; AC = AC || new AudioContext(); const t = AC.currentTime;
+  [1318.5, 1760, 2093].forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t + i * .09); g.gain.linearRampToValueAtTime(.12, t + i * .09 + .01); g.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + 1.4);
+    o.connect(g).connect(AC.destination); o.start(t + i * .09); o.stop(t + i * .09 + 1.5); });
+}
+
+/* ---------- 벽에 걸기 ---------- */
+const wall = $('#wall'), cards = new Map(); let faces = [], first = true, delMode = false;
+const MAX = 72;
+function layout() {
+  const list = faces.slice(-MAX), n = list.length, W = wall.clientWidth, H = wall.clientHeight;
+  $('#empty').style.display = n ? 'none' : 'grid';
+  if (!n) return;
+  const ratio = 1.32; // 카드 높이 = 폭 × 1.32 (그림 + 이름 + 기분)
+  let best = { s: 0, cols: 1 };
+  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), s = Math.min(W / cols, H / rows / ratio); if (s > best.s) best = { s, cols }; }
+  const s = Math.min(best.s, H * .5), cols = best.cols, rows = Math.ceil(n / cols), gap = s * .1, cw = s - gap;
+  const offY = (H - rows * s * ratio) / 2;
+  list.forEach((d, i) => {
+    const el = cards.get(d.id); if (!el) return;
+    const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, offX = (W - inRow * s) / 2;
+    Object.assign(el.style, { left: (offX + (i % cols) * s + gap / 2) + 'px', top: (offY + r * s * ratio) + 'px', width: cw + 'px', height: cw * ratio + 'px', fontSize: Math.max(10, cw * .11) + 'px' });
+  });
+}
+function cardHTML(d) {
+  const m = moodOf(d.m);
+  return `<div class="hang" style="animation-delay:-${(d.at % 6000) / 1000}s"><div class="pic">${fullSVG(d)}</div><div class="nm"></div><div class="mood" style="background:${m.c}">${m.e} ${m.ko}</div></div>`;
+}
+function sync(list) {
+  const prev = new Map(faces.map((d) => [d.id, d.at])); faces = list;
+  const shown = new Set(list.slice(-MAX).map((d) => d.id)), arrivals = [];
+  for (const [id, el] of cards) if (!shown.has(id)) { el.remove(); cards.delete(id); }
+  for (const d of list.slice(-MAX)) {
+    let el = cards.get(d.id); const isNew = !el, changed = prev.get(d.id) !== d.at;
+    if (isNew) { el = document.createElement('div'); el.className = 'card'; el.dataset.id = d.id; el.onclick = () => askDelete(d.id); wall.appendChild(el); cards.set(d.id, el); }
+    if (isNew || changed) {
+      el.innerHTML = cardHTML(d); el.querySelector('.nm').textContent = d.n || '';
+      if (!first) { el.classList.remove('enter', 'fresh'); void el.offsetWidth; el.classList.add('enter', 'fresh'); setTimeout(() => el.classList.remove('fresh'), 7500); arrivals.push(d); }
+    }
+  }
+  layout(); stats(); first = false;
+  (arrivals.length > 3 ? arrivals.slice(-1) : arrivals).forEach(spotlight);
+}
+function stats() {
+  const cnt = {}; faces.forEach((d) => cnt[d.m] = (cnt[d.m] || 0) + 1);
+  const top = MOODS.filter((m) => cnt[m.id]).sort((a, b) => cnt[b.id] - cnt[a.id]).slice(0, 3);
+  $('#stats').innerHTML = `<div class="cnt"><b>${faces.length}</b>명 참여 <span class="en" style="color:var(--muted)">joined</span></div>` +
+    (top.length ? `<div class="cap">오늘의 기분 · Today's mood</div><div class="top3">${top.map((m) => `<span class="m">${m.e} ${m.ko} <b>${cnt[m.id]}</b></span>`).join('')}</div>` : '');
+}
+/* 가운데 크게 보여 주기 (여러 명이 동시에 보내면 차례로) */
+const queue = []; let spotBusy = false;
+function spotlight(d) { if (queue.length < 6) queue.push(d); if (!spotBusy) nextSpot(); }
+function nextSpot() {
+  const d = queue.shift(); if (!d) { spotBusy = false; $('#spot').classList.remove('on'); return; }
+  spotBusy = true; const m = moodOf(d.m);
+  $('#spotPic').innerHTML = fullSVG(d); $('#spotName').textContent = d.n || '';
+  $('#spotMood').innerHTML = `<span class="mood" style="background:${m.c}">${m.e} ${m.ko} · <span class="en">${m.en}</span></span>`;
+  const s = $('#spot'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); chime();
+  setTimeout(nextSpot, queue.length ? 2200 : 3200);
+}
+addEventListener('resize', layout);
+store.onFaces(sync);
+
+/* ---------- 진행자 메뉴 (비밀번호 1111) ---------- */
+let settings = {};
+store.onSettings((st) => { settings = st; $('#qr').classList.toggle('hide', st.qr === false); document.body.classList.toggle('qr-on', st.qr !== false); setTimeout(layout, 650); paintHost(); });
+const open = (id) => { document.querySelectorAll('.modal').forEach((m) => m.classList.toggle('on', m.id === id)); };
+document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => open(''));
+$('#gear').onclick = () => { if (sessionStorage.getItem('merry-host') === '1') { paintHost(); open('host'); } else { $('#pw').value = ''; open('lock'); setTimeout(() => $('#pw').focus(), 50); } };
+const tryPw = () => { if ($('#pw').value === PASSWORD) { sessionStorage.setItem('merry-host', '1'); paintHost(); open('host'); } else { $('#pw').value = ''; $('#pw').placeholder = '다시 입력해 주세요'; } };
+$('#pwOk').onclick = tryPw; $('#pw').onkeydown = (e) => { if (e.key === 'Enter') tryPw(); };
+function paintHost() {
+  $('#hostInfo').textContent = `지금 ${faces.length}명 참여 중 · 방 ${ROOM}${LOCAL ? ' · 연습 모드' : ''}`;
+  $('#mQr').firstChild.textContent = settings.qr === false ? 'QR 보이기' : 'QR 숨기기';
+  $('#mOpen').firstChild.textContent = settings.open === false ? '다시 받기' : '받기 멈추기';
+  $('#mDel').firstChild.textContent = delMode ? '지우기 끝내기' : '하나씩 지우기';
+  $('#mSound').firstChild.textContent = soundOn ? '효과음 끄기' : '효과음 켜기';
+}
+$('#mFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); open(''); };
+$('#mQr').onclick = () => store.setSettings({ qr: settings.qr === false });
+$('#mOpen').onclick = () => store.setSettings({ open: settings.open === false });
+$('#mDel').onclick = () => { delMode = !delMode; document.body.classList.toggle('del', delMode); paintHost(); open(''); };
+$('#mSound').onclick = () => { soundOn = !soundOn; localStorage.setItem('merry-sound', soundOn ? '1' : '0'); paintHost(); chime(); };
+$('#mJoin').onclick = () => window.open(joinURL.href, '_blank');
+let askFn = null;
+$('#askOk').onclick = () => { askFn?.(); open(''); };
+$('#mClear').onclick = () => { $('#askT').textContent = '모두 지울까요?'; $('#askP').textContent = `화면의 그림 ${faces.length}개가 모두 지워지고 되돌릴 수 없어요.`; askFn = () => store.clear(); open('ask'); };
+function askDelete(id) {
+  if (!delMode) return; const d = faces.find((f) => f.id === id);
+  $('#askT').textContent = '이 그림을 지울까요?'; $('#askP').textContent = (d?.n || '') + '님의 그림이 화면에서 지워져요.'; askFn = () => store.del(id); open('ask');
+}
+addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; if (e.key === 'f' || e.key === 'F') $('#mFull').onclick(); if (e.key === 'Escape') open(''); });
+</script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1426">
+<title>메리 스마일 · Merry Smile</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { height: 100dvh; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; z-index: 1; padding: max(18px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); }
+  .screen.on { display: flex; }
+  .wrap { width: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+  /* 시작 */
+  #intro .brand { margin-top: 9vh; }
+  #intro .brand .ko { font-size: 46px; }
+  #intro .brand .en { font-size: 26px; }
+  .hero { flex: 1; display: grid; place-items: center; min-height: 0; }
+  .hero .ring { width: min(64vw, 300px); aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--gold-line); display: grid; place-items: center; position: relative;
+    background: radial-gradient(circle, rgba(255, 255, 255, .07), transparent 70%); }
+  .hero .ring::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; border: 1px dashed rgba(217, 178, 111, .22); }
+  .hero svg { width: 78%; height: 78%; transition: opacity .5s, transform .5s; }
+  .intro-tip { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 14px; line-height: 1.6; }
+  .foot { text-align: center; margin-top: 12px; }
+
+  /* 상단 바 */
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .top .back { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--gold-line); font-size: 18px; }
+  .top h2 { margin: 0; flex: 1; font-size: 19px; font-family: 'Gowun Batang', serif; }
+  .top h2 small { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold); font-size: 15px; margin-left: 6px; font-weight: 500; }
+  .step { font-size: 12px; color: var(--gold); letter-spacing: .1em; }
+
+  /* 이름 · 기분 */
+  .field { margin-bottom: 22px; }
+  .field .lbl { margin-bottom: 10px; display: block; }
+  input.name { width: 100%; font: inherit; font-size: 20px; padding: 15px 16px; border-radius: 14px; border: 1px solid var(--gold-line); background: rgba(255, 255, 255, .06); color: var(--cream); outline: none; text-align: center; }
+  input.name:focus { border-color: var(--gold); background: rgba(255, 255, 255, .09); }
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mood { padding: 12px 4px 10px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: var(--card); text-align: center; transition: .15s; }
+  .mood .e { font-size: 26px; display: block; }
+  .mood .k { font-size: 13px; font-weight: 600; display: block; margin-top: 4px; }
+  .mood .n { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 12px; color: var(--muted); }
+  .mood.on { border-color: var(--gold); background: rgba(217, 178, 111, .16); transform: translateY(-2px); }
+  .grow { flex: 1; }
+
+  /* 모양 고르기 */
+  .shapes { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; padding-bottom: 8px; }
+  .shape { border-radius: 18px; border: 1px solid rgba(255, 255, 255, .1); background: var(--card); padding: 8px 6px 10px; text-align: center; }
+  .shape svg { width: 100%; aspect-ratio: 1; display: block; }
+  .shape .k { font-size: 13px; font-weight: 600; }
+  .shape .n { display: block; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 12px; color: var(--muted); }
+  .shape:active, .shape.on { border-color: var(--gold); background: rgba(217, 178, 111, .14); }
+
+  /* 꾸미기 */
+  #edit { padding-left: 14px; padding-right: 14px; }
+  .tools { display: flex; gap: 6px; }
+  .tools button { height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--gold-line); font-size: 13px; font-weight: 600; }
+  .stage-wrap { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+  .stage { width: min(100%, 46dvh); aspect-ratio: 1; border-radius: 50%; position: relative;
+    background: radial-gradient(circle, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .02) 62%, transparent 72%); }
+  .stage::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: 1px solid var(--gold-line); }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; overflow: visible; }
+  #board .part { cursor: grab; }
+  .selbox { fill: none; stroke: var(--gold2); stroke-width: 2; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .selbar { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 44px; margin: 6px 0; }
+  .selbar button { min-width: 42px; height: 38px; padding: 0 10px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 15px; font-weight: 700; }
+  .selbar button.del { background: rgba(192, 57, 75, .3); }
+  .selbar .hint { color: var(--muted); font-size: 13px; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); flex: none; }
+  .sw.on { border-color: var(--gold2); box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--gold2); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 9px 13px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .tab small { font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 500; opacity: .7; margin-left: 3px; }
+  .tab.on { background: var(--gold); color: #2A1D0C; }
+  .tray { height: 150px; overflow-x: auto; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 64px); grid-auto-columns: 64px; gap: 8px; padding: 4px 2px 6px; }
+  .tray.row { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; height: 150px; overflow: auto; padding: 8px 4px; }
+  .item { width: 64px; height: 64px; border-radius: 16px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .08); padding: 6px; }
+  .item svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .item:active { background: rgba(217, 178, 111, .2); }
+  .penrow { display: flex; gap: 10px; align-items: center; width: 100%; }
+  .penrow .w { width: 44px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, .07); display: grid; place-items: center; }
+  .penrow .w i { display: block; background: var(--cream); border-radius: 99px; width: 22px; }
+  .penrow .w.on { outline: 2px solid var(--gold2); }
+  .penrow .w.er { width: auto; padding: 0 14px; font-size: 13px; font-weight: 700; }
+  .tray.row .penrow { flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 4px; }
+  .tray.row .penrow .sw { width: 28px; height: 28px; }
+  .tray.row .penrow .pen-note { flex: none; width: 46px !important; font-size: 12px; }
+  .pen-note { color: var(--muted); font-size: 13px; width: 100%; }
+  .send { margin-top: 8px; }
+
+  /* 완료 */
+  #done .wrap { justify-content: center; align-items: center; text-align: center; }
+  .done-card { width: min(70vw, 300px); border-radius: 26px; border: 1px solid var(--gold-line); background: var(--card); padding: 14px 14px 18px; margin: 18px auto; animation: rise .7s cubic-bezier(.2, .9, .3, 1.2); }
+  .done-card svg { width: 100%; aspect-ratio: 1; display: block; }
+  .done-card .nm { font-family: 'Gowun Batang', serif; font-size: 22px; font-weight: 700; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #2A1D0C; margin-top: 8px; }
+  #done h1 { font-family: 'Gowun Batang', serif; font-size: 30px; margin: 0; }
+  #done p { color: var(--muted); margin: 6px 0 0; }
+  .row2 { display: flex; gap: 10px; width: 100%; max-width: 360px; }
+  .row2 > * { flex: 1; }
+  @keyframes rise { from { transform: translateY(40px) scale(.9); opacity: 0; } }
+  .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: rgba(20, 24, 44, .95); border: 1px solid var(--gold-line); padding: 12px 18px; border-radius: 14px; z-index: 50; font-size: 14px; display: none; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<!-- 1. 시작 -->
+<section class="screen on" id="intro"><div class="wrap">
+  <div class="brand"><div class="rule">✦</div><div class="ko">메리 스마일</div><span class="en">Merry Smile</span></div>
+  <div class="hero"><div class="ring"><svg id="heroSvg" viewBox="0 0 400 400"></svg></div></div>
+  <div class="intro-tip">이름과 오늘의 기분을 남기고,<br>크리스마스 모양을 골라 마음껏 그려 보세요.</div>
+  <button class="btn-main" id="goStart">시작하기<small>Start</small></button>
+  <div class="foot credit">© FlowDX · ai@flowdx.kr</div>
+</div></section>
+
+<!-- 2. 이름 · 기분 -->
+<section class="screen" id="info"><div class="wrap">
+  <div class="top"><button class="back" data-go="intro">←</button><h2>나를 소개해요<small>About me</small></h2><span class="step">1 / 3</span></div>
+  <div class="field"><label class="lbl" for="nm">이름<small>Name</small></label><input id="nm" class="name" maxlength="10" placeholder="이름 또는 별명" autocomplete="off"></div>
+  <div class="field"><span class="lbl">오늘의 기분<small>Today's mood</small></span><div class="moods" id="moods"></div></div>
+  <div class="grow"></div>
+  <button class="btn-main" id="goShape" disabled>다음<small>Next</small></button>
+</div></section>
+
+<!-- 3. 모양 고르기 -->
+<section class="screen" id="shape"><div class="wrap">
+  <div class="top"><button class="back" data-go="info">←</button><h2>어떤 모양을 꾸밀까요?<small>Pick a shape</small></h2><span class="step">2 / 3</span></div>
+  <div class="shapes" id="shapes"></div>
+</div></section>
+
+<!-- 4. 꾸미기 -->
+<section class="screen" id="edit"><div class="wrap">
+  <div class="top"><button class="back" id="editBack">←</button><h2>그리기<small>Draw</small></h2>
+    <div class="tools"><button id="undo">↶ 되돌리기</button><button id="wipe">지우기</button></div></div>
+  <div class="stage-wrap"><div class="stage"><svg id="board" viewBox="0 0 400 400"></svg></div></div>
+  <div class="selbar" id="selbar"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="tray" id="tray"></div>
+  <button class="btn-main send" id="send">큰 화면으로 보내기<small>Send to the big screen</small></button>
+</div></section>
+
+<!-- 5. 완료 -->
+<section class="screen" id="done"><div class="wrap">
+  <h1>보냈어요!</h1><p>큰 화면을 봐 주세요 · Look at the big screen</p>
+  <div class="done-card"><div id="doneSvg"></div><div class="nm" id="doneName"></div><div id="doneMood"></div></div>
+  <div class="row2"><button class="btn-ghost" id="again">다시 꾸미기</button><button class="btn-ghost" id="fresh">새로 만들기</button></div>
+  <p style="font-size:12px;margin-top:14px">다시 보내면 큰 화면의 내 그림이 새 그림으로 바뀌어요.</p>
+</div></section>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { APP, MOODS, moodOf, BASES, baseOf, PARTS, partOf, CATS, HAIR, PEN, WIDTHS, bodySVG, fullSVG, partSVG, encPts, strokePath, store, deviceId } from './core.js';
+import { snow } from './snow.js';
+snow(document.getElementById('snow'), { count: 45 });
+
+const $ = (s) => document.querySelector(s);
+const DEV = deviceId();
+const toast = (t, ms = 2200) => { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', ms); };
+function go(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); if (id === 'edit') { paintTabs(); render(); } }
+document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
+
+/* ---------- 저장해 둔 작업 불러오기 ---------- */
+let info = JSON.parse(localStorage.getItem('merry-info') || '{"n":"","m":""}');
+let S = JSON.parse(localStorage.getItem('merry-draft') || 'null') || { b: 'face', bc: null, p: [], d: [] };
+const saveDraft = () => { localStorage.setItem('merry-draft', JSON.stringify(S)); localStorage.setItem('merry-info', JSON.stringify(info)); };
+
+/* ---------- 시작 화면: 모양들이 차례로 바뀜 ---------- */
+(() => { const hero = $('#heroSvg'), demo = ['stocking', 'ginger', 'snowman', 'mitten', 'deer', 'cookie', 'ornament', 'face', 'mug', 'tree'];
+  // 하얀 펜으로 그린 웃는 얼굴 (그리기 예시)
+  const doodle = (a) => { const k = a.r / 130, ring = (cx, cy, r) => { const o = []; for (let t = 0; t <= 6.5; t += .5) o.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); return o; };
+    const smile = []; for (let t = -1; t <= 1.01; t += .2) smile.push([a.x + t * 50 * k, a.y + 40 * k + (1 - t * t) * 30 * k]);
+    return [ring(a.x - 45 * k, a.y - 15 * k, 9 * k), ring(a.x + 45 * k, a.y - 15 * k, 9 * k), smile].map((p) => ({ c: '#FFFFFF', w: 1, p: encPts(p.map(([x, y]) => [Math.round(x), Math.round(y)])) })); };
+  let i = 0; const show = () => { const b = baseOf(demo[i % demo.length]);
+    hero.style.opacity = 0; hero.style.transform = 'scale(.92)';
+    setTimeout(() => { hero.innerHTML = bodySVG({ b: b.id, bc: b.colors[i % b.colors.length], p: [], d: doodle(b.anchor) }); hero.style.opacity = 1; hero.style.transform = 'none'; }, 420); i++; };
+  show(); setInterval(show, 2600); })();
+$('#goStart').onclick = () => { $('#nm').value = info.n; paintMoods(); check(); go('info'); };
+
+/* ---------- 이름 · 기분 ---------- */
+function paintMoods() {
+  $('#moods').innerHTML = MOODS.map((m) => `<button class="mood ${info.m === m.id ? 'on' : ''}" data-m="${m.id}"><span class="e">${m.e}</span><span class="k">${m.ko}</span><span class="n">${m.en}</span></button>`).join('');
+  $('#moods').querySelectorAll('.mood').forEach((b) => b.onclick = () => { info.m = b.dataset.m; paintMoods(); check(); });
+}
+const check = () => { info.n = $('#nm').value.trim(); $('#goShape').disabled = !(info.n && info.m); };
+$('#nm').oninput = check;
+$('#goShape').onclick = () => { saveDraft(); paintShapes(); go('shape'); };
+
+/* ---------- 모양 고르기 ---------- */
+function paintShapes() {
+  $('#shapes').innerHTML = BASES.map((b) => `<button class="shape ${S.b === b.id && (S.p.length || S.d.length) ? 'on' : ''}" data-b="${b.id}">${fullSVG({ b: b.id })}<span class="k">${b.ko}</span><span class="n">${b.en}</span></button>`).join('');
+  $('#shapes').querySelectorAll('.shape').forEach((el) => el.onclick = () => {
+    if (el.dataset.b !== S.b) { if ((S.p.length || S.d.length) && !confirmSwap()) return; S = { b: el.dataset.b, bc: null, p: [], d: [] }; hist = []; sel = -1; }
+    saveDraft(); tab = 'pen'; pen = true; erase = false; sel = -1; go('edit');
+  });
+}
+const confirmSwap = () => confirm('모양을 바꾸면 지금 꾸민 것이 지워져요. 바꿀까요?');
+
+/* ---------- 꾸미기 ---------- */
+const board = $('#board');
+let sel = -1, tab = 'pen', hist = [], pen = true, erase = false, penC = PEN[0], penW = 1;
+const lastColor = { hair: HAIR[1] };
+const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 50) hist.shift(); };
+
+function render() {
+  board.innerHTML = bodySVG(S);
+  if (sel >= 0 && S.p[sel]) {
+    const g = board.querySelector(`.part[data-i="${sel}"]`);
+    if (g) { const bb = g.getBBox(), pad = 10; g.insertAdjacentHTML('beforeend', `<rect class="selbox" x="${bb.x - pad}" y="${bb.y - pad}" width="${bb.width + pad * 2}" height="${bb.height + pad * 2}" rx="12"/>`); }
+  } else sel = -1;
+  paintSel(); saveDraft();
+}
+function paintSel() {
+  const bar = $('#selbar');
+  if (pen) { bar.innerHTML = erase ? '<span class="hint">지울 선을 손가락으로 문질러 주세요 · Rub a line to erase</span>' : '<span class="hint">✎ 손가락으로 그려 보세요 · 스티커도 붙일 수 있어요</span>'; return; }
+  if (sel < 0) { bar.innerHTML = '<span class="hint">스티커를 누르면 붙어요 · 붙인 스티커를 끌어서 옮겨요</span>'; return; }
+  const q = S.p[sel], P = partOf(q.k);
+  bar.innerHTML = `<button data-a="small">－</button><button data-a="big">＋</button><button data-a="rl">⟲</button><button data-a="rr">⟳</button><button data-a="front">맨 앞</button>` +
+    (P.pal ? P.pal.map((c) => `<button class="sw ${q.c === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('') : '') + `<button class="del" data-a="del">삭제</button>`;
+  bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    snap(); const a = b.dataset.a;
+    if (b.dataset.c) { q.c = b.dataset.c; if (P.cat === 'hair') lastColor.hair = q.c; else lastColor[P.id] = q.c; }
+    else if (a === 'small') q.s = Math.max(.15, q.s / 1.12);
+    else if (a === 'big') q.s = Math.min(4, q.s * 1.12);
+    else if (a === 'rl') q.r = ((q.r || 0) - 12);
+    else if (a === 'rr') q.r = ((q.r || 0) + 12);
+    else if (a === 'front') { S.p.push(S.p.splice(sel, 1)[0]); sel = S.p.length - 1; }
+    else if (a === 'del') { S.p.splice(sel, 1); sel = -1; }
+    render();
+  });
+}
+
+/* 탭 · 스티커 칸 */
+function paintTabs() {
+  const tabs = [{ id: 'pen', ko: '✎ 그리기', en: 'Draw' }, { id: 'color', ko: '모양 색', en: 'Color' }, ...CATS.map((c) => ({ ...c, ko: c.ko + ' 스티커' }))];
+  $('#tabs').innerHTML = tabs.map((t) => `<button class="tab ${tab === t.id ? 'on' : ''}" data-t="${t.id}">${t.ko}<small>${t.en}</small></button>`).join('');
+  $('#tabs').querySelectorAll('.tab').forEach((b) => b.onclick = () => { tab = b.dataset.t; pen = tab === 'pen'; if (pen) sel = -1; paintTabs(); render(); });
+  paintTray();
+}
+function paintTray() {
+  const tray = $('#tray'); tray.className = 'tray';
+  if (tab === 'color') {
+    const B = baseOf(S.b); tray.className = 'tray row';
+    tray.innerHTML = `<div class="pen-note">${B.ko}의 색을 골라요 · Shape color</div>` + B.colors.map((c) => `<button class="sw ${(S.bc || B.colors[0]) === c ? 'on' : ''}" data-c="${c}" style="background:${c};width:44px;height:44px"></button>`).join('');
+    tray.querySelectorAll('.sw').forEach((b) => b.onclick = () => { snap(); S.bc = b.dataset.c; paintTray(); render(); });
+    return;
+  }
+  if (tab === 'pen') {
+    tray.className = 'tray row';
+    const B = baseOf(S.b);
+    tray.innerHTML = `<div class="penrow"><span class="pen-note" style="width:auto">모양 색</span>${B.colors.map((c) => `<button class="sw shp ${(S.bc || B.colors[0]) === c ? 'on' : ''}" data-bc="${c}" style="background:${c};border-radius:9px"></button>`).join('')}</div><div class="penrow"><span class="pen-note" style="width:auto">펜 색</span>${PEN.map((c) => `<button class="sw ${!erase && penC === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
+      <div class="penrow">${WIDTHS.map((w, i) => `<button class="w ${!erase && penW === i ? 'on' : ''}" data-w="${i}"><i style="height:${Math.max(3, w * .6)}px"></i></button>`).join('')}<button class="w er ${erase ? 'on' : ''}" id="eraser">지우개</button></div>`;
+    tray.querySelectorAll('.sw[data-c]').forEach((b) => b.onclick = () => { penC = b.dataset.c; erase = false; paintTray(); paintSel(); });
+    tray.querySelectorAll('.sw[data-bc]').forEach((b) => b.onclick = () => { snap(); S.bc = b.dataset.bc; paintTray(); render(); });
+    tray.querySelectorAll('.w[data-w]').forEach((b) => b.onclick = () => { penW = +b.dataset.w; erase = false; paintTray(); paintSel(); });
+    $('#eraser').onclick = () => { erase = !erase; paintTray(); paintSel(); };
+    return;
+  }
+  const list = PARTS.filter((p) => p.cat === tab);
+  tray.innerHTML = list.map((p) => `<button class="item" data-k="${p.id}"><svg><g>${p.svg(p.pal ? (p.cat === 'hair' ? lastColor.hair : p.pal[0]) : null)}</g></svg></button>`).join('');
+  tray.querySelectorAll('.item').forEach((el) => {
+    const svg = el.querySelector('svg'), bb = svg.querySelector('g').getBBox(), m = Math.max(bb.width, bb.height) * .08;
+    const s = Math.max(bb.width, bb.height) + m * 2;
+    svg.setAttribute('viewBox', `${bb.x + bb.width / 2 - s / 2} ${bb.y + bb.height / 2 - s / 2} ${s} ${s}`);
+    el.onclick = () => addPart(el.dataset.k);
+  });
+}
+function addPart(k) {
+  const P = partOf(k), a = baseOf(S.b).anchor; snap();
+  let q;
+  if (P.free) { q = { k, x: 120 + Math.random() * 160, y: 110 + Math.random() * 180, s: P.mini ? 1 : .55, r: Math.round((Math.random() - .5) * 30) }; }
+  else q = { k, x: a.x, y: a.y, s: +(a.r / 130).toFixed(3), r: 0 };
+  if (P.pal) q.c = P.cat === 'hair' ? lastColor.hair : (lastColor[P.id] || P.pal[0]);
+  // 같은 종류(머리·눈·입)는 하나만: 새로 고르면 바꿔 끼움
+  if (['hair', 'eyes', 'mouth'].includes(P.cat)) {
+    const j = S.p.findIndex((o) => partOf(o.k)?.cat === P.cat);
+    if (j >= 0) { const o = S.p[j]; q.x = o.x; q.y = o.y; q.s = o.s; q.r = o.r; S.p[j] = q; sel = j; render(); return; }
+  }
+  if (S.p.length >= 40) { toast('스티커는 40개까지 붙일 수 있어요'); hist.pop(); return; }
+  // 머리는 얼굴 뒤쪽 느낌이 나도록 맨 아래에
+  if (P.cat === 'hair') { S.p.unshift(q); sel = 0; } else { S.p.push(q); sel = S.p.length - 1; }
+  render();
+}
+
+/* 손가락 조작: 끌기 · 두 손가락 확대/회전 · 펜 */
+const pts = new Map(); let drag = null, stroke = null;
+let erasing = null;
+function eraseAt(e) { // 손가락 근처의 선을 통째로 지움
+  for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]]) {
+    const el = document.elementFromPoint(e.clientX + dx, e.clientY + dy);
+    if (el && el.dataset && el.dataset.s !== undefined && el.closest('#board')) { S.d.splice(+el.dataset.s, 1); erasing.hit = true; board.innerHTML = bodySVG(S); return; }
+  }
+}
+const toSvg = (e) => { const p = board.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = board.getScreenCTM().inverse(), r = p.matrixTransform(m); return [r.x, r.y]; };
+const totalPts = () => S.d.reduce((n, k) => n + k.p.length / 4, 0);
+board.addEventListener('pointerdown', (e) => {
+  board.setPointerCapture(e.pointerId); const p = toSvg(e); pts.set(e.pointerId, p);
+  if (pen && erase) { snap(); erasing = { hit: false }; eraseAt(e); return; }
+  if (pen) {
+    if (pts.size > 1) return;
+    if (totalPts() > 4000) { toast('그림이 너무 많아요. 조금 지우고 그려 주세요'); return; }
+    snap(); stroke = { c: penC, w: penW, raw: [[Math.round(p[0]), Math.round(p[1])]] };
+    S.d.push({ c: penC, w: penW, p: encPts(stroke.raw) });
+    board.querySelector('.ink').insertAdjacentHTML('beforeend', `<path id="live" d="${strokePath(stroke.raw)}" stroke="${penC}" stroke-width="${WIDTHS[penW]}"/>`);
+    return;
+  }
+  if (pts.size === 2 && sel >= 0 && drag) { // 두 번째 손가락
+    const [a, b] = [...pts.values()], q = S.p[sel];
+    drag.pinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), s: q.s, r: q.r || 0 };
+    return;
+  }
+  const g = e.target.closest('.part');
+  if (g) { const i = +g.dataset.i; if (i !== sel) { sel = i; render(); } snap(); const q = S.p[sel]; drag = { start: p, x: q.x, y: q.y, moved: false }; }
+  else if (sel >= 0) { sel = -1; render(); }
+});
+board.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId)) return; const p = toSvg(e); pts.set(e.pointerId, p);
+  if (pen && erasing) { eraseAt(e); return; }
+  if (pen && stroke) {
+    const l = stroke.raw[stroke.raw.length - 1], np = [Math.round(p[0]), Math.round(p[1])];
+    if (Math.hypot(np[0] - l[0], np[1] - l[1]) < 2.5) return;
+    stroke.raw.push(np); S.d[S.d.length - 1].p = encPts(stroke.raw); $('#live')?.setAttribute('d', strokePath(stroke.raw)); return;
+  }
+  if (!drag || sel < 0) return; const q = S.p[sel];
+  if (drag.pinch && pts.size >= 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    q.s = Math.min(4, Math.max(.15, drag.pinch.s * d / drag.pinch.d)); q.r = Math.round(drag.pinch.r + (ang - drag.pinch.ang) * 180 / Math.PI);
+  } else { q.x = Math.round(drag.x + p[0] - drag.start[0]); q.y = Math.round(drag.y + p[1] - drag.start[1]); }
+  drag.moved = true;
+  const g = board.querySelector(`.part[data-i="${sel}"]`); g?.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${q.r || 0}) scale(${q.s})`);
+});
+const up = (e) => {
+  pts.delete(e.pointerId);
+  if (pen && erasing) { if (!erasing.hit) hist.pop(); erasing = null; render(); return; }
+  if (pen && stroke) { stroke = null; render(); return; }
+  if (drag) { if (!drag.moved) hist.pop(); if (pts.size === 0) { drag = null; render(); } else if (drag.pinch) { drag.pinch = null; const p = [...pts.values()][0], q = S.p[sel]; drag.start = p; drag.x = q.x; drag.y = q.y; } }
+};
+board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
+
+$('#undo').onclick = () => { if (!hist.length) return toast('더 되돌릴 게 없어요'); S = JSON.parse(hist.pop()); sel = -1; paintTray(); render(); };
+$('#wipe').onclick = () => { if (!S.p.length && !S.d.length) return; if (!confirm('붙인 스티커와 그림을 모두 지울까요?')) return; snap(); S.p = []; S.d = []; sel = -1; render(); };
+$('#editBack').onclick = () => { paintShapes(); go('shape'); };
+
+/* ---------- 보내기 ---------- */
+let open = true;
+store.onSettings((st) => { open = st.open !== false; $('#send').disabled = !open; $('#send').firstChild.textContent = open ? '큰 화면으로 보내기' : '지금은 잠시 쉬는 중이에요'; });
+$('#send').onclick = async () => {
+  if (!info.n || !info.m) { toast('이름과 기분을 먼저 골라 주세요'); return go('info'); }
+  if (!S.p.length && !S.d.length) return toast('스티커를 붙이거나 그림을 그려 주세요');
+  const btn = $('#send'); btn.disabled = true;
+  try {
+    const data = { n: info.n.slice(0, 10), m: info.m, b: S.b, bc: S.bc, p: S.p.map((q) => ({ ...q, x: Math.round(q.x), y: Math.round(q.y), s: +(+q.s).toFixed(3) })), d: S.d };
+    await Promise.race([store.put(DEV, data), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 9000))]);
+    sel = -1; $('#doneSvg').innerHTML = fullSVG(data);
+    $('#doneName').textContent = data.n; const m = moodOf(data.m);
+    $('#doneMood').innerHTML = `<span class="chip" style="background:${m.c}">${m.e} ${m.ko}</span>`;
+    go('done');
+  } catch (err) { toast('보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요'); }
+  btn.disabled = !open;
+};
+$('#again').onclick = () => go('edit');
+$('#fresh').onclick = () => { S = { b: S.b, bc: null, p: [], d: [] }; hist = []; paintShapes(); go('shape'); };
+</script>
+</body>
+</html>
