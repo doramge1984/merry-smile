@@ -262,11 +262,18 @@ export function partSVG(q, i) {
   const P = partOf(q.k); if (!P) return '';
   const c = P.pal ? safeC(q.c, P.pal[0]) : null;
   const t = `translate(${+q.x || 0} ${+q.y || 0}) rotate(${+q.r || 0}) scale(${+q.s || 1})`;
-  return `<g class="part" data-i="${i}" transform="${t}">${P.svg(c)}</g>`;
+  return `<g class="part" data-i="${i}" transform="${t}"><g filter="url(#crayon)">${P.svg(c)}</g></g>`;
 }
+// 크레파스 느낌: 가장자리를 살짝 흔들고, 종이 결처럼 군데군데 비게 함
+const CRAYON = `<defs><filter id="crayon" x="-15%" y="-15%" width="130%" height="130%">
+<feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="4" result="w"/>
+<feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+<feTurbulence type="fractalNoise" baseFrequency="1.2 0.35" numOctaves="2" seed="9" result="g"/>
+<feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.5 1.55" result="ga"/>
+<feComposite in="d" in2="ga" operator="in"/></filter></defs>`;
 export function bodySVG(d) {
   const B = baseOf(d.b), bc = safeC(d.bc, B.colors[0]);
-  let s = `<g class="base">${B.svg(bc)}</g>`;
+  let s = CRAYON + `<g class="base">${B.svg(bc)}</g>`;
   (d.p || []).forEach((q, i) => { s += partSVG(q, i); });
   s += '<g class="ink" fill="none" stroke-linecap="round" stroke-linejoin="round">'; let si = 0;
   for (const k of d.d || []) { const pts = typeof k.p === 'string' ? decPts(k.p) : k.p; s += `<path data-s="${si++}" d="${strokePath(pts)}" stroke="${safeC(k.c, '#FFFFFF')}" stroke-width="${WIDTHS[k.w | 0] || 9}"/>`; }

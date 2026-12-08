@@ -62,6 +62,7 @@
   .stage::before { content: ''; position: absolute; inset: 3%; border-radius: 50%; border: 1px solid var(--gold-line); }
   #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; overflow: visible; }
   #board .part { cursor: grab; }
+  .delbtn { cursor: pointer; }
   .selbox { fill: none; stroke: var(--gold2); stroke-width: 2; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; pointer-events: none; }
   .selbar { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 44px; margin: 6px 0; }
   .selbar button { min-width: 42px; height: 38px; padding: 0 10px; border-radius: 12px; background: rgba(255, 255, 255, .08); font-size: 15px; font-weight: 700; }
@@ -205,21 +206,29 @@ let sel = -1, tab = 'pen', hist = [], pen = true, erase = false, penC = PEN[0], 
 const lastColor = { hair: HAIR[1] };
 const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 50) hist.shift(); };
 
+// 고른 스티커 둘레의 점선 상자와 ✕ 버튼 위치 (화면 좌표 → 그림 좌표)
+function placeSel() {
+  const g = board.querySelector(`.part[data-i="${sel}"]`), box = board.querySelector('.selbox'), x = board.querySelector('.delbtn'); if (!g || !box) return;
+  const r = g.getBoundingClientRect(), m = board.getScreenCTM().inverse(), P = (cx, cy) => { const p = board.createSVGPoint(); p.x = cx; p.y = cy; return p.matrixTransform(m); };
+  const a = P(r.left, r.top), b = P(r.right, r.bottom), pad = 8;
+  box.setAttribute('x', a.x - pad); box.setAttribute('y', a.y - pad); box.setAttribute('width', b.x - a.x + pad * 2); box.setAttribute('height', b.y - a.y + pad * 2);
+  x.setAttribute('transform', `translate(${Math.min(392, b.x + pad)} ${Math.max(8, a.y - pad)})`);
+}
 function render() {
   board.innerHTML = bodySVG(S);
   if (sel >= 0 && S.p[sel]) {
     const g = board.querySelector(`.part[data-i="${sel}"]`);
-    if (g) { const bb = g.getBBox(), pad = 10; g.insertAdjacentHTML('beforeend', `<rect class="selbox" x="${bb.x - pad}" y="${bb.y - pad}" width="${bb.width + pad * 2}" height="${bb.height + pad * 2}" rx="12"/>`); }
+    if (g) { board.insertAdjacentHTML('beforeend', `<rect class="selbox" rx="12"/><g class="delbtn"><circle r="17" fill="#C0394B" stroke="#fff" stroke-width="3"/><path d="M-6 -6 L6 6 M6 -6 L-6 6" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></g>`); placeSel(); }
   } else sel = -1;
   paintSel(); saveDraft();
 }
 function paintSel() {
   const bar = $('#selbar');
   if (pen) { bar.innerHTML = erase ? '<span class="hint">지울 선을 손가락으로 문질러 주세요 · Rub a line to erase</span>' : '<span class="hint">✎ 손가락으로 그려 보세요 · 스티커도 붙일 수 있어요</span>'; return; }
-  if (sel < 0) { bar.innerHTML = '<span class="hint">스티커를 누르면 붙어요 · 붙인 스티커를 끌어서 옮겨요</span>'; return; }
+  if (sel < 0) { bar.innerHTML = '<span class="hint">스티커를 누르면 붙어요 · 끌어서 옮기고, ✕로 지워요</span>'; return; }
   const q = S.p[sel], P = partOf(q.k);
-  bar.innerHTML = `<button data-a="small">－</button><button data-a="big">＋</button><button data-a="rl">⟲</button><button data-a="rr">⟳</button><button data-a="front">맨 앞</button>` +
-    (P.pal ? P.pal.map((c) => `<button class="sw ${q.c === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('') : '') + `<button class="del" data-a="del">삭제</button>`;
+  bar.innerHTML = `<button class="del" data-a="del">✕ 삭제</button><button data-a="small">－</button><button data-a="big">＋</button><button data-a="rl">⟲</button><button data-a="rr">⟳</button><button data-a="front">맨 앞</button>` +
+    (P.pal ? P.pal.map((c) => `<button class="sw ${q.c === c ? 'on' : ''}" data-c="${c}" style="background:${c}"></button>`).join('') : '') ;
   bar.querySelectorAll('button').forEach((b) => b.onclick = () => {
     snap(); const a = b.dataset.a;
     if (b.dataset.c) { q.c = b.dataset.c; if (P.cat === 'hair') lastColor.hair = q.c; else lastColor[P.id] = q.c; }
@@ -312,6 +321,7 @@ board.addEventListener('pointerdown', (e) => {
     drag.pinch = { d: Math.hypot(b[0] - a[0], b[1] - a[1]), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), s: q.s, r: q.r || 0 };
     return;
   }
+  if (e.target.closest('.delbtn') && sel >= 0) { snap(); S.p.splice(sel, 1); sel = -1; pts.delete(e.pointerId); render(); return; }
   const g = e.target.closest('.part');
   if (g) { const i = +g.dataset.i; if (i !== sel) { sel = i; render(); } snap(); const q = S.p[sel]; drag = { start: p, x: q.x, y: q.y, moved: false }; }
   else if (sel >= 0) { sel = -1; render(); }
@@ -330,7 +340,7 @@ board.addEventListener('pointermove', (e) => {
     q.s = Math.min(4, Math.max(.15, drag.pinch.s * d / drag.pinch.d)); q.r = Math.round(drag.pinch.r + (ang - drag.pinch.ang) * 180 / Math.PI);
   } else { q.x = Math.round(drag.x + p[0] - drag.start[0]); q.y = Math.round(drag.y + p[1] - drag.start[1]); }
   drag.moved = true;
-  const g = board.querySelector(`.part[data-i="${sel}"]`); g?.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${q.r || 0}) scale(${q.s})`);
+  const g = board.querySelector(`.part[data-i="${sel}"]`); g?.setAttribute('transform', `translate(${q.x} ${q.y}) rotate(${q.r || 0}) scale(${q.s})`); placeSel();
 });
 const up = (e) => {
   pts.delete(e.pointerId);
